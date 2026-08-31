@@ -17,6 +17,7 @@
   "dependencies": {
     "expert": "^0.3.2",
     "express": "^5.2.1",
-    "mysql2": "^3.24.2"
+    "mysql2": "^3.24.2",
+    "telegraf": "^4.15.3"
   }
 }
