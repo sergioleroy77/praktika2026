@@ -1,45 +1,127 @@
 const express = require('express');
-const app = express();
+const db = require('./db'); // Подключаем наш файл db.js
 
+const app = express();
+const PORT = 3000;
+
+// Старый маршрут, который был в предыдущих заданиях
 app.get('/', (req, res) => {
     res.send('<h1>Привет, Октагон!</h1>');
 });
 
-app.get('/static', (req, res) => {
-    res.json({
-        header: "Hello",
-        body: "Octagon NodeJS Test"
+// ---- НОВЫЕ МАРШРУТЫ ДЛЯ РАБОТЫ С БАЗОЙ ДАННЫХ ----
+
+// 1. Получить все записи (GET /getAllItems)
+app.get('/getAllItems', (req, res) => {
+    const sql = 'SELECT * FROM Items';
+    db.query(sql, (err, results) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ error: 'Ошибка сервера' });
+        }
+        // Возвращаем JSON-массив с объектами
+        res.json(results);
     });
 });
 
-app.get('/dynamic', (req, res) => {
-    const a = req.query.a;
-    const b = req.query.b;
-    const c = req.query.c;
+// 2. Добавить новую запись (POST /addItem?name=TEXT&desc=TEXT2)
+app.post('/addItem', (req, res) => {
+    const { name, desc } = req.query; // Получаем параметры из строки запроса
 
-    if (a === undefined || b === undefined || c === undefined) {
-        return res.json({ header: "Error" });
+    // Проверяем, переданы ли оба параметра
+    if (!name || !desc) {
+        return res.json(null); // Если нет, возвращаем null
     }
 
-    const numA = Number(a);
-    const numB = Number(b);
-    const numC = Number(c);
-
-    if (isNaN(numA) || isNaN(numB) || isNaN(numC)) {
-        return res.json({ header: "Error" });
-    }
-
-        const result = (numA * numB * numC) / 3;
-
-
-    res.json({
-        header: "Calculated",
-        body: result.toString()
+    const sql = 'INSERT INTO Items (name, `desc`) VALUES (?, ?)';
+    db.query(sql, [name, desc], (err, results) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ error: 'Ошибка сервера' });
+        }
+        // Возвращаем созданный объект
+        res.json({
+            id: results.insertId,
+            name: name,
+            desc: desc
+        });
     });
 });
 
+// 3. Удалить запись (POST /deleteItem?id=number)
+app.post('/deleteItem', (req, res) => {
+    const id = parseInt(req.query.id); // Получаем id из строки запроса
 
-const PORT = 3000;
+    // Проверяем, что id - число
+    if (isNaN(id)) {
+        return res.json(null);
+    }
+
+    // Сначала ищем запись, чтобы вернуть её в ответе
+    const selectSql = 'SELECT * FROM Items WHERE id = ?';
+    db.query(selectSql, [id], (err, rows) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ error: 'Ошибка сервера' });
+        }
+
+        // Если запись не найдена, возвращаем пустой объект
+        if (rows.length === 0) {
+            return res.json({});
+        }
+
+        // Если найдена, удаляем её
+        const deleteSql = 'DELETE FROM Items WHERE id = ?';
+        db.query(deleteSql, [id], (err) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ error: 'Ошибка сервера' });
+            }
+            // Возвращаем удаленный объект
+            res.json(rows[0]);
+        });
+    });
+});
+
+// 4. Обновить запись (POST /updateItem?id=number&name=TEXT&desc=TEXT2)
+app.post('/updateItem', (req, res) => {
+    const id = parseInt(req.query.id);
+    const { name, desc } = req.query;
+
+    // Проверяем, что все параметры переданы и id - число
+    if (isNaN(id) || !name || !desc) {
+        return res.json(null);
+    }
+
+    // Сначала ищем запись, которую нужно обновить
+    const selectSql = 'SELECT * FROM Items WHERE id = ?';
+    db.query(selectSql, [id], (err, rows) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ error: 'Ошибка сервера' });
+        }
+
+        // Если запись не найдена, возвращаем пустой объект
+        if (rows.length === 0) {
+            return res.json({});
+        }
+
+        // Если найдена, обновляем её
+        const updateSql = 'UPDATE Items SET name = ?, `desc` = ? WHERE id = ?';
+        db.query(updateSql, [name, desc, id], (err) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ error: 'Ошибка сервера' });
+            }
+            // Возвращаем обновленный объект
+            res.json({
+                id: id,
+                name: name,
+                desc: desc
+            });
+        });
+    });
+});
 
 app.listen(PORT, () => {
     console.log(`Сервер запущен на http://localhost:${PORT}`);
