@@ -1,24 +1,63 @@
-// 1. Подключаем модуль mysql2
 const mysql = require('mysql2');
 
-// 2. Создаем подключение к базе данных
 const connection = mysql.createConnection({
-    host: 'localhost',      // Адрес сервера MySQL (оставляем localhost)
-    user: 'root',           // Имя пользователя (по умолчанию 'root')
-    password: '',           // Пароль (если не меняли, оставляем пустым)
-    database: 'ChatBotTests' // Имя вашей базы данных
+    host: 'localhost',
+    user: 'root',
+    password: '',
+    database: 'ChatBotTests'
 });
 
-// 3. Проверяем подключение
 connection.connect((err) => {
     if (err) {
-        // Если ошибка - выводим в консоль
-        console.error('Ошибка подключения к БД:', err.message);
+        console.error('❌ Ошибка подключения к БД:', err.message);
         return;
     }
-    // Если всё хорошо - выводим сообщение
-    console.log('Успешное подключение к БД ChatBotTests');
+    console.log('✅ Подключено к БД ChatBotTests');
 });
 
-// 4. Экспортируем подключение, чтобы использовать в других файлах
-module.exports = connection;
+
+function updateUserLastMessage(userId) {
+    const sql = `
+        INSERT INTO Users (id, lastMessage) 
+        VALUES (?, NOW()) 
+        ON DUPLICATE KEY UPDATE lastMessage = NOW()
+    `;
+    return new Promise((resolve, reject) => {
+        connection.query(sql, [userId], (err, result) => {
+            if (err) reject(err);
+            else resolve(result);
+        });
+    });
+}
+
+
+function getInactiveUsers() {
+    const sql = `
+        SELECT id, lastMessage 
+        FROM Users 
+        WHERE lastMessage < DATE_SUB(NOW(), INTERVAL 2 DAY)
+    `;
+    return new Promise((resolve, reject) => {
+        connection.query(sql, (err, results) => {
+            if (err) reject(err);
+            else resolve(results);
+        });
+    });
+}
+
+
+function getRandomItem() {
+    return new Promise((resolve, reject) => {
+        connection.query('SELECT * FROM Items ORDER BY RAND() LIMIT 1', (err, results) => {
+            if (err) reject(err);
+            else resolve(results[0] || null);
+        });
+    });
+}
+
+module.exports = {
+    connection,
+    updateUserLastMessage,
+    getInactiveUsers,
+    getRandomItem
+};

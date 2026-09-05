@@ -126,3 +126,29 @@ app.post('/updateItem', (req, res) => {
 app.listen(PORT, () => {
     console.log(`Сервер запущен на http://localhost:${PORT}`);
 });
+const express = require('express');
+const db = require('./db'); // если у вас есть MySQL
+const TelegramBot = require('node-telegram-bot-api');
+
+const app = express();
+const PORT = 3000;
+
+// --- Телеграм бот ---
+const token = '8669867051:AAFdRRS6mp0gDHzABc0FW9T8kvdYgLE9e-s';
+const bot = new TelegramBot(token, { polling: true });
+
+bot.onText(/\/start/, (msg) => {
+    const chatId = msg.chat.id;
+    bot.sendMessage(chatId, 'Привет, октагон!');
+});
+
+// --- Остальные маршруты Express ---
+app.get('/', (req, res) => {
+    res.send('<h1>Привет, Октагон!</h1>');
+});
+
+// ... остальные маршруты (getAllItems, addItem и т.д.)
+
+app.listen(PORT, () => {
+    console.log(`Сервер запущен на http://localhost:${PORT}`);
+});
